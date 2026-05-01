@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI聊天记录转图片</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        .light-mode {
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .dark-mode {
+            background-color: #1a1a1a;
+            color: #e5e5e5;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .dark-mode .header {
+            border-bottom-color: rgba(255,255,255,0.1);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .theme-toggle {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .light-mode .theme-toggle {
+            background-color: #333;
+            color: #fff;
+        }
+        
+        .dark-mode .theme-toggle {
+            background-color: #444;
+            color: #fff;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .control-panel {
+            padding: 20px;
+            border-radius: 12px;
+            height: fit-content;
+        }
+        
+        .light-mode .control-panel {
+            background-color: #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .dark-mode .control-panel {
+            background-color: #2a2a2a;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .control-panel h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        
+        .form-group input[type="text"],
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        
+        .light-mode .form-group input[type="text"],
+        .light-mode .form-group textarea {
+            background-color: #f9f9f9;
+            border-color: #e0e0e0;
+            color: #333;
+        }
+        
+        .dark-mode .form-group input[type="text"],
+        .dark-mode .form-group textarea {
+            background-color: #333;
+            border-color: #444;
+            color: #e5e5e5;
+        }
+        
+        .form-group input[type="text"]:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+            line-height: 1.5;
+        }
+        
+        .avatar-preview {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 10px;
+            border: 2px solid #667eea;
+        }
+        
+        .avatar-upload {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .avatar-upload label {
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .light-mode .avatar-upload label {
+            background-color: #667eea;
+            color: #fff;
+        }
+        
+        .dark-mode .avatar-upload label {
+            background-color: #667eea;
+            color: #fff;
+        }
+        
+        .avatar-upload input[type="file"] {
+            display: none;
+        }
+        
+        .message-type {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .message-type button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .light-mode .message-type button {
+            background-color: #f0f0f0;
+            color: #666;
+        }
+        
+        .dark-mode .message-type button {
+            background-color: #333;
+            color: #aaa;
+        }
+        
+        .light-mode .message-type button.active {
+            background-color: #667eea;
+            color: #fff;
+        }
+        
+        .dark-mode .message-type button.active {
+            background-color: #667eea;
+            color: #fff;
+        }
+        
+        .image-upload-btn {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .light-mode .image-upload-btn {
+            border-color: #ccc;
+            color: #666;
+            background-color: #f9f9f9;
+        }
+        
+        .dark-mode .image-upload-btn {
+            border-color: #555;
+            color: #aaa;
+            background-color: #333;
+        }
+        
+        .image-upload-btn:hover {
+            border-color: #667eea;
+        }
+        
+        .uploaded-image {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background-color: #667eea;
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            background-color: #5a67d8;
+        }
+        
+        .btn-secondary {
+            background-color: #e53e3e;
+            color: #fff;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #c53030;
+        }
+        
+        .btn-success {
+            background-color: #38a169;
+            color: #fff;
+        }
+        
+        .btn-success:hover {
+            background-color: #2f855a;
+        }
+        
+        .preview-area {
+            padding: 20px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .light-mode .preview-area {
+            background-color: #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .dark-mode .preview-area {
+            background-color: #2a2a2a;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .preview-area h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        
+        #chat-container {
+            padding: 24px;
+            border-radius: 12px;
+            min-height: 400px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .light-mode #chat-container {
+            background-color: #fafafa;
+        }
+        
+        .dark-mode #chat-container {
+            background-color: #1a1a1a;
+        }
+        
+        .message {
+            display: flex;
+            margin-bottom: 24px;
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.user {
+            flex-direction: row-reverse;
+        }
+        
+        .message.ai {
+            flex-direction: row;
+        }
+        
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        
+        .message.user .avatar {
+            margin-left: 12px;
+        }
+        
+        .message.ai .avatar {
+            margin-right: 12px;
+        }
+        
+        .message-content {
+            max-width: 80%;
+            min-width: 0;
+        }
+        
+        .message-header {
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #888;
+        }
+        
+        .message.user .message-header {
+            text-align: right;
+        }
+        
+        .message.ai .message-header {
+            text-align: left;
+        }
+        
+        .message-bubble {
+            padding: 14px 18px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            line-height: 1.6;
+            font-size: 14px;
+            max-width: 100%;
+        }
+        
+        .message.user .message-bubble {
+            background-color: #667eea;
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .light-mode .message.ai .message-bubble {
+            background-color: #e5e5e5;
+            color: #333;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .dark-mode .message.ai .message-bubble {
+            background-color: #3a3a3a;
+            color: #e5e5e5;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message-bubble .markdown-content {
+            width: 100%;
+        }
+        
+        .message-bubble .markdown-content h1,
+        .message-bubble .markdown-content h2,
+        .message-bubble .markdown-content h3,
+        .message-bubble .markdown-content h4,
+        .message-bubble .markdown-content h5,
+        .message-bubble .markdown-content h6 {
+            margin: 12px 0 8px 0;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+        
+        .message-bubble .markdown-content h1 { font-size: 22px; }
+        .message-bubble .markdown-content h2 { font-size: 20px; }
+        .message-bubble .markdown-content h3 { font-size: 18px; }
+        .message-bubble .markdown-content h4 { font-size: 16px; }
+        
+        .message-bubble .markdown-content p {
+            margin: 8px 0;
+        }
+        
+        .message-bubble .markdown-content p:first-child {
+            margin-top: 0;
+        }
+        
+        .message-bubble .markdown-content p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .message-bubble .markdown-content ul,
+        .message-bubble .markdown-content ol {
+            margin: 8px 0;
+            padding-left: 24px;
+        }
+        
+        .message-bubble .markdown-content li {
+            margin: 4px 0;
+        }
+        
+        .message-bubble .markdown-content code {
+            background-color: rgba(0,0,0,0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+        }
+        
+        .message.user .message-bubble .markdown-content code {
+            background-color: rgba(255,255,255,0.2);
+        }
+        
+        .message-bubble .markdown-content pre {
+            background-color: rgba(0,0,0,0.1);
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+        
+        .message.user .message-bubble .markdown-content pre {
+            background-color: rgba(255,255,255,0.15);
+        }
+        
+        .message-bubble .markdown-content pre code {
+            background-color: transparent;
+            padding: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .message-bubble .markdown-content blockquote {
+            border-left: 4px solid #667eea;
+            padding-left: 12px;
+            margin: 12px 0;
+            color: inherit;
+            opacity: 0.85;
+        }
+        
+        .message-bubble .markdown-content hr {
+            border: none;
+            border-top: 1px solid rgba(0,0,0,0.2);
+            margin: 16px 0;
+        }
+        
+        .message.user .message-bubble .markdown-content hr {
+            border-top-color: rgba(255,255,255,0.3);
+        }
+        
+        .message-bubble .markdown-content a {
+            color: inherit;
+            text-decoration: underline;
+        }
+        
+        .message-bubble .markdown-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 12px 0;
+        }
+        
+        .message-bubble .markdown-content th,
+        .message-bubble .markdown-content td {
+            border: 1px solid rgba(0,0,0,0.2);
+            padding: 8px 12px;
+            text-align: left;
+        }
+        
+        .message.user .message-bubble .markdown-content th,
+        .message.user .message-bubble .markdown-content td {
+            border-color: rgba(255,255,255,0.3);
+        }
+        
+        .message-bubble .markdown-content th {
+            background-color: rgba(0,0,0,0.05);
+        }
+        
+        .message.user .message-bubble .markdown-content th {
+            background-color: rgba(255,255,255,0.1);
+        }
+        
+        .message-bubble .markdown-content img {
+            max-width: 100%;
+            border-radius: 8px;
+            margin: 8px 0;
+        }
+        
+        .message-image {
+            max-width: 300px;
+            border-radius: 12px;
+            margin-top: 8px;
+        }
+        
+        .message.user .message-image {
+            margin-left: auto;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+            font-size: 14px;
+        }
+        
+        .settings-section {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .dark-mode .settings-section {
+            border-bottom-color: rgba(255,255,255,0.1);
+        }
+        
+        .settings-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .settings-section h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #667eea;
+        }
+        
+        .clear-btn {
+            background: none;
+            border: none;
+            color: #e53e3e;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        
+        .message-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 8px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            gap: 4px;
+        }
+        
+        .message:hover .message-actions {
+            opacity: 1;
+        }
+        
+        .message-actions button {
+            background: none;
+            border: none;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        
+        .light-mode .message-actions button {
+            color: #666;
+        }
+        
+        .dark-mode .message-actions button {
+            color: #aaa;
+        }
+        
+        .message-actions button:hover {
+            background-color: rgba(0,0,0,0.1);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+            color: #667eea;
+        }
+        
+        .export-hint {
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <div class="container">
+        <div class="header">
+            <h1>AI聊天记录转图片</h1>
+            <button class="theme-toggle" onclick="toggleTheme()">🌙 暗夜模式</button>
+        </div>
+        
+        <div class="main-content">
+            <div class="control-panel">
+                <h2>设置</h2>
+                
+                <div class="settings-section">
+                    <h3>基本设置</h3>
+                    <div class="form-group">
+                        <label>我的名字</label>
+                        <input type="text" id="userName" placeholder="请输入你的名字" value="我">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>AI名字</label>
+                        <input type="text" id="aiName" placeholder="请输入AI名字" value="AI助手">
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3>头像设置</h3>
+                    <div class="form-group">
+                        <label>我的头像</label>
+                        <div class="avatar-upload">
+                            <img id="userAvatarPreview" class="avatar-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23667eea'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E" alt="用户头像">
+                            <label for="userAvatar">上传头像</label>
+                            <input type="file" id="userAvatar" accept="image/*" onchange="previewAvatar(this, 'userAvatarPreview')">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>AI头像</label>
+                        <div class="avatar-upload">
+                            <img id="aiAvatarPreview" class="avatar-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23667eea'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'/%3E%3C/svg%3E" alt="AI头像">
+                            <label for="aiAvatar">上传头像</label>
+                            <input type="file" id="aiAvatar" accept="image/*" onchange="previewAvatar(this, 'aiAvatarPreview')">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3>添加对话</h3>
+                    <div class="form-group">
+                        <label>消息类型</label>
+                        <div class="message-type">
+                            <button type="button" class="active" onclick="setMessageType('user')">我发送</button>
+                            <button type="button" onclick="setMessageType('ai')">AI回复</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>消息内容（支持Markdown格式）</label>
+                        <textarea id="messageContent" placeholder="输入消息内容，支持Markdown格式...&#10;&#10;示例：&#10;## 标题&#10;**加粗文字**&#10;- 列表项1&#10;- 列表项2&#10;&#10;```python&#10;print('Hello')&#10;```"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>上传图片（可选）</label>
+                        <label class="image-upload-btn" for="messageImage">点击上传图片</label>
+                        <input type="file" id="messageImage" accept="image/*" style="display: none;" onchange="previewMessageImage(this)">
+                        <img id="messageImagePreview" class="uploaded-image" style="display: none;">
+                        <button class="clear-btn" id="clearMessageImage" style="display: none;" onclick="clearMessageImage()">清除图片</button>
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="addMessage()">添加消息</button>
+                </div>
+                
+                <button class="btn btn-success" onclick="exportToImage()">📷 导出为图片</button>
+                <div class="export-hint">导出的图片将包含所有消息的完整内容</div>
+                <button class="btn btn-secondary" onclick="clearAll()">🗑️ 清空所有消息</button>
+            </div>
+            
+            <div class="preview-area">
+                <h2>预览</h2>
+                <div id="chat-container">
+                    <div class="empty-state" id="emptyState">
+                        暂无消息，请在左侧添加对话<br>
+                        <span style="font-size:12px;color:#999;">支持Markdown格式渲染</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let messages = [];
+        let currentMessageType = 'user';
+        
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            headerIds: false,
+            mangle: false
+        });
+        
+        function toggleTheme() {
+            const body = document.body;
+            const themeBtn = document.querySelector('.theme-toggle');
+            
+            if (body.classList.contains('light-mode')) {
+                body.classList.remove('light-mode');
+                body.classList.add('dark-mode');
+                themeBtn.innerHTML = '☀️ 白天模式';
+            } else {
+                body.classList.remove('dark-mode');
+                body.classList.add('light-mode');
+                themeBtn.innerHTML = '🌙 暗夜模式';
+            }
+        }
+        
+        function setMessageType(type) {
+            currentMessageType = type;
+            const buttons = document.querySelectorAll('.message-type button');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            if (type === 'user') {
+                buttons[0].classList.add('active');
+            } else {
+                buttons[1].classList.add('active');
+            }
+        }
+        
+        function previewAvatar(input, previewId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById(previewId).src = e.target.result;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        
+        function previewMessageImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('messageImagePreview');
+                    const clearBtn = document.getElementById('clearMessageImage');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    clearBtn.style.display = 'inline';
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        
+        function clearMessageImage() {
+            document.getElementById('messageImage').value = '';
+            document.getElementById('messageImagePreview').style.display = 'none';
+            document.getElementById('clearMessageImage').style.display = 'none';
+        }
+        
+        function addMessage() {
+            const userName = document.getElementById('userName').value || '我';
+            const aiName = document.getElementById('aiName').value || 'AI助手';
+            const content = document.getElementById('messageContent').value.trim();
+            const imagePreview = document.getElementById('messageImagePreview');
+            const imageSrc = imagePreview.style.display === 'block' ? imagePreview.src : null;
+            
+            if (!content && !imageSrc) {
+                alert('请输入消息内容或上传图片');
+                return;
+            }
+            
+            const userAvatar = document.getElementById('userAvatarPreview').src;
+            const aiAvatar = document.getElementById('aiAvatarPreview').src;
+            
+            const message = {
+                id: Date.now(),
+                type: currentMessageType,
+                name: currentMessageType === 'user' ? userName : aiName,
+                avatar: currentMessageType === 'user' ? userAvatar : aiAvatar,
+                content: content,
+                image: imageSrc
+            };
+            
+            messages.push(message);
+            renderMessages();
+            
+            document.getElementById('messageContent').value = '';
+            clearMessageImage();
+        }
+        
+        function renderMarkdown(text) {
+            if (!text) return '';
+            try {
+                return marked.parse(text);
+            } catch (e) {
+                console.error('Markdown解析错误:', e);
+                return escapeHtml(text);
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function renderMessages() {
+            const container = document.getElementById('chat-container');
+            
+            if (messages.length === 0) {
+                container.innerHTML = '<div class="empty-state" id="emptyState">暂无消息，请在左侧添加对话<br><span style="font-size:12px;color:#999;">支持Markdown格式渲染</span></div>';
+                return;
+            }
+            
+            let html = '';
+            messages.forEach(msg => {
+                const messageClass = msg.type === 'user' ? 'message user' : 'message ai';
+                const imageHtml = msg.image ? `<img class="message-image" src="${msg.image}" alt="消息图片">` : '';
+                
+                let contentHtml = '';
+                if (msg.content) {
+                    const markdownHtml = renderMarkdown(msg.content);
+                    contentHtml = `<div class="message-bubble"><div class="markdown-content">${markdownHtml}</div></div>`;
+                }
+                
+                html += `
+                    <div class="${messageClass}">
+                        <img class="avatar" src="${msg.avatar}" alt="${msg.name}">
+                        <div class="message-content">
+                            <div class="message-header">${escapeHtml(msg.name)}</div>
+                            ${contentHtml}
+                            ${imageHtml}
+                            <div class="message-actions">
+                                <button onclick="moveUp(${msg.id})">⬆️ 上移</button>
+                                <button onclick="moveDown(${msg.id})">⬇️ 下移</button>
+                                <button onclick="deleteMessage(${msg.id})">🗑️ 删除</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function moveUp(id) {
+            const index = messages.findIndex(m => m.id === id);
+            if (index > 0) {
+                [messages[index], messages[index - 1]] = [messages[index - 1], messages[index]];
+                renderMessages();
+            }
+        }
+        
+        function moveDown(id) {
+            const index = messages.findIndex(m => m.id === id);
+            if (index < messages.length - 1) {
+                [messages[index], messages[index + 1]] = [messages[index + 1], messages[index]];
+                renderMessages();
+            }
+        }
+        
+        function deleteMessage(id) {
+            messages = messages.filter(m => m.id !== id);
+            renderMessages();
+        }
+        
+        function clearAll() {
+            if (messages.length === 0) return;
+            if (confirm('确定要清空所有消息吗？')) {
+                messages = [];
+                renderMessages();
+            }
+        }
+        
+        async function exportToImage() {
+            if (messages.length === 0) {
+                alert('请先添加消息');
+                return;
+            }
+            
+            const chatContainer = document.getElementById('chat-container');
+            const previewArea = document.querySelector('.preview-area');
+            
+            const originalStyles = {
+                chatContainer: {
+                    width: chatContainer.style.width,
+                    maxWidth: chatContainer.style.maxWidth,
+                    minWidth: chatContainer.style.minWidth,
+                    position: chatContainer.style.position,
+                    top: chatContainer.style.top,
+                    left: chatContainer.style.left,
+                    zIndex: chatContainer.style.zIndex
+                },
+                previewArea: {
+                    overflow: previewArea.style.overflow
+                },
+                body: {
+                    overflow: document.body.style.overflow
+                }
+            };
+            
+            document.body.style.overflow = 'hidden';
+            previewArea.style.overflow = 'visible';
+            chatContainer.style.width = '700px';
+            chatContainer.style.maxWidth = 'none';
+            chatContainer.style.minWidth = '700px';
+            chatContainer.style.position = 'relative';
+            chatContainer.style.top = '0';
+            chatContainer.style.left = '0';
+            chatContainer.style.zIndex = '9999';
+            
+            chatContainer.scrollTop = 0;
+            chatContainer.scrollLeft = 0;
+            
+            await new Promise(resolve => setTimeout(resolve, 300));
+            
+            try {
+                const backgroundColor = document.body.classList.contains('light-mode') ? '#fafafa' : '#1a1a1a';
+                
+                const canvas = await html2canvas(chatContainer, {
+                    backgroundColor: backgroundColor,
+                    scale: 1.5,
+                    useCORS: true,
+                    logging: true,
+                    allowTaint: true,
+                    foreignObjectRendering: false,
+                    imageTimeout: 0,
+                    removeContainer: false,
+                    ignoreElements: function(element) {
+                        return element.classList && (
+                            element.classList.contains('message-actions') ||
+                            element.classList.contains('empty-state')
+                        );
+                    },
+                    onclone: function(clonedDoc) {
+                        const clonedContainer = clonedDoc.getElementById('chat-container');
+                        if (clonedContainer) {
+                            clonedContainer.style.width = '700px';
+                            clonedContainer.style.maxWidth = 'none';
+                            clonedContainer.style.overflow = 'visible';
+                            clonedContainer.style.height = 'auto';
+                            
+                            const messages = clonedContainer.querySelectorAll('.message');
+                            messages.forEach(msg => {
+                                msg.style.overflow = 'visible';
+                            });
+                            
+                            const bubbles = clonedContainer.querySelectorAll('.message-bubble');
+                            bubbles.forEach(bubble => {
+                                bubble.style.overflow = 'visible';
+                                bubble.style.height = 'auto';
+                            });
+                        }
+                    }
+                });
+                
+                if (!canvas || canvas.width === 0 || canvas.height === 0) {
+                    throw new Error('Canvas 生成失败，尺寸为0');
+                }
+                
+                console.log('Canvas尺寸:', canvas.width, 'x', canvas.height);
+                
+                const link = document.createElement('a');
+                link.download = `chat-history-${Date.now()}.png`;
+                
+                const maxCanvasSize = 16384;
+                if (canvas.height > maxCanvasSize || canvas.width > maxCanvasSize) {
+                    console.warn('Canvas尺寸过大，尝试压缩...');
+                    const ratio = Math.min(maxCanvasSize / canvas.height, maxCanvasSize / canvas.width);
+                    const newWidth = Math.floor(canvas.width * ratio);
+                    const newHeight = Math.floor(canvas.height * ratio);
+                    
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = newWidth;
+                    tempCanvas.height = newHeight;
+                    const ctx = tempCanvas.getContext('2d');
+                    ctx.drawImage(canvas, 0, 0, newWidth, newHeight);
+                    
+                    link.href = tempCanvas.toDataURL('image/png', 0.9);
+                } else {
+                    link.href = canvas.toDataURL('image/png');
+                }
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                alert('图片导出成功！');
+                
+            } catch (error) {
+                console.error('导出图片失败:', error);
+                alert('导出图片失败: ' + error.message + '\n\n建议：\n1. 尝试减少消息数量\n2. 检查是否有非常长的单条消息\n3. 刷新页面后重试');
+            } finally {
+                chatContainer.style.width = originalStyles.chatContainer.width;
+                chatContainer.style.maxWidth = originalStyles.chatContainer.maxWidth;
+                chatContainer.style.minWidth = originalStyles.chatContainer.minWidth;
+                chatContainer.style.position = originalStyles.chatContainer.position;
+                chatContainer.style.top = originalStyles.chatContainer.top;
+                chatContainer.style.left = originalStyles.chatContainer.left;
+                chatContainer.style.zIndex = originalStyles.chatContainer.zIndex;
+                previewArea.style.overflow = originalStyles.previewArea.overflow;
+                document.body.style.overflow = originalStyles.body.overflow;
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            renderMessages();
+        });
+    </script>
+</body>
+</html>
