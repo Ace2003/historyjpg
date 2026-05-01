@@ -938,47 +938,121 @@
                 chatContainer: {
                     width: chatContainer.style.width,
                     maxWidth: chatContainer.style.maxWidth,
-                    minWidth: chatContainer.style.minWidth
+                    minWidth: chatContainer.style.minWidth,
+                    position: chatContainer.style.position,
+                    top: chatContainer.style.top,
+                    left: chatContainer.style.left,
+                    zIndex: chatContainer.style.zIndex
                 },
                 previewArea: {
                     overflow: previewArea.style.overflow
+                },
+                body: {
+                    overflow: document.body.style.overflow
                 }
             };
             
+            document.body.style.overflow = 'hidden';
             previewArea.style.overflow = 'visible';
             chatContainer.style.width = '700px';
             chatContainer.style.maxWidth = 'none';
             chatContainer.style.minWidth = '700px';
+            chatContainer.style.position = 'relative';
+            chatContainer.style.top = '0';
+            chatContainer.style.left = '0';
+            chatContainer.style.zIndex = '9999';
+            
+            chatContainer.scrollTop = 0;
+            chatContainer.scrollLeft = 0;
+            
+            await new Promise(resolve => setTimeout(resolve, 300));
             
             try {
+                const backgroundColor = document.body.classList.contains('light-mode') ? '#fafafa' : '#1a1a1a';
+                
                 const canvas = await html2canvas(chatContainer, {
-                    backgroundColor: document.body.classList.contains('light-mode') ? '#fafafa' : '#1a1a1a',
-                    scale: 2,
+                    backgroundColor: backgroundColor,
+                    scale: 1.5,
                     useCORS: true,
-                    logging: false,
+                    logging: true,
                     allowTaint: true,
                     foreignObjectRendering: false,
+                    imageTimeout: 0,
+                    removeContainer: false,
                     ignoreElements: function(element) {
                         return element.classList && (
                             element.classList.contains('message-actions') ||
                             element.classList.contains('empty-state')
                         );
+                    },
+                    onclone: function(clonedDoc) {
+                        const clonedContainer = clonedDoc.getElementById('chat-container');
+                        if (clonedContainer) {
+                            clonedContainer.style.width = '700px';
+                            clonedContainer.style.maxWidth = 'none';
+                            clonedContainer.style.overflow = 'visible';
+                            clonedContainer.style.height = 'auto';
+                            
+                            const messages = clonedContainer.querySelectorAll('.message');
+                            messages.forEach(msg => {
+                                msg.style.overflow = 'visible';
+                            });
+                            
+                            const bubbles = clonedContainer.querySelectorAll('.message-bubble');
+                            bubbles.forEach(bubble => {
+                                bubble.style.overflow = 'visible';
+                                bubble.style.height = 'auto';
+                            });
+                        }
                     }
                 });
                 
+                if (!canvas || canvas.width === 0 || canvas.height === 0) {
+                    throw new Error('Canvas 生成失败，尺寸为0');
+                }
+                
+                console.log('Canvas尺寸:', canvas.width, 'x', canvas.height);
+                
                 const link = document.createElement('a');
                 link.download = `chat-history-${Date.now()}.png`;
-                link.href = canvas.toDataURL('image/png');
+                
+                const maxCanvasSize = 16384;
+                if (canvas.height > maxCanvasSize || canvas.width > maxCanvasSize) {
+                    console.warn('Canvas尺寸过大，尝试压缩...');
+                    const ratio = Math.min(maxCanvasSize / canvas.height, maxCanvasSize / canvas.width);
+                    const newWidth = Math.floor(canvas.width * ratio);
+                    const newHeight = Math.floor(canvas.height * ratio);
+                    
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = newWidth;
+                    tempCanvas.height = newHeight;
+                    const ctx = tempCanvas.getContext('2d');
+                    ctx.drawImage(canvas, 0, 0, newWidth, newHeight);
+                    
+                    link.href = tempCanvas.toDataURL('image/png', 0.9);
+                } else {
+                    link.href = canvas.toDataURL('image/png');
+                }
+                
+                document.body.appendChild(link);
                 link.click();
+                document.body.removeChild(link);
+                
+                alert('图片导出成功！');
                 
             } catch (error) {
                 console.error('导出图片失败:', error);
-                alert('导出图片失败: ' + error.message + '\n请尝试刷新页面后重试');
+                alert('导出图片失败: ' + error.message + '\n\n建议：\n1. 尝试减少消息数量\n2. 检查是否有非常长的单条消息\n3. 刷新页面后重试');
             } finally {
                 chatContainer.style.width = originalStyles.chatContainer.width;
                 chatContainer.style.maxWidth = originalStyles.chatContainer.maxWidth;
                 chatContainer.style.minWidth = originalStyles.chatContainer.minWidth;
+                chatContainer.style.position = originalStyles.chatContainer.position;
+                chatContainer.style.top = originalStyles.chatContainer.top;
+                chatContainer.style.left = originalStyles.chatContainer.left;
+                chatContainer.style.zIndex = originalStyles.chatContainer.zIndex;
                 previewArea.style.overflow = originalStyles.previewArea.overflow;
+                document.body.style.overflow = originalStyles.body.overflow;
             }
         }
         
