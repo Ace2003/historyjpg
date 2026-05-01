@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI聊天记录转图片</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <style>
         * {
@@ -29,7 +30,7 @@
         }
         
         .container {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
             padding: 20px;
         }
@@ -73,7 +74,7 @@
         
         .main-content {
             display: grid;
-            grid-template-columns: 400px 1fr;
+            grid-template-columns: 420px 1fr;
             gap: 20px;
         }
         
@@ -124,6 +125,7 @@
             border: 1px solid;
             font-size: 14px;
             transition: all 0.3s;
+            font-family: inherit;
         }
         
         .light-mode .form-group input[type="text"],
@@ -148,7 +150,8 @@
         
         .form-group textarea {
             resize: vertical;
-            min-height: 80px;
+            min-height: 120px;
+            line-height: 1.5;
         }
         
         .avatar-preview {
@@ -301,6 +304,7 @@
         .preview-area {
             padding: 20px;
             border-radius: 12px;
+            overflow: hidden;
         }
         
         .light-mode .preview-area {
@@ -320,11 +324,11 @@
         }
         
         #chat-container {
-            padding: 20px;
+            padding: 24px;
             border-radius: 12px;
             min-height: 400px;
-            max-width: 100%;
-            overflow-x: hidden;
+            width: 100%;
+            box-sizing: border-box;
         }
         
         .light-mode #chat-container {
@@ -337,7 +341,7 @@
         
         .message {
             display: flex;
-            margin-bottom: 20px;
+            margin-bottom: 24px;
             animation: fadeIn 0.3s ease-in;
         }
         
@@ -377,13 +381,14 @@
         }
         
         .message-content {
-            max-width: 70%;
+            max-width: 80%;
+            min-width: 0;
         }
         
         .message-header {
             font-size: 12px;
             font-weight: 500;
-            margin-bottom: 4px;
+            margin-bottom: 6px;
             color: #888;
         }
         
@@ -396,11 +401,13 @@
         }
         
         .message-bubble {
-            padding: 12px 16px;
+            padding: 14px 18px;
             border-radius: 18px;
             word-wrap: break-word;
-            line-height: 1.5;
+            overflow-wrap: break-word;
+            line-height: 1.6;
             font-size: 14px;
+            max-width: 100%;
         }
         
         .message.user .message-bubble {
@@ -419,6 +426,134 @@
             background-color: #3a3a3a;
             color: #e5e5e5;
             border-bottom-left-radius: 4px;
+        }
+        
+        .message-bubble .markdown-content {
+            width: 100%;
+        }
+        
+        .message-bubble .markdown-content h1,
+        .message-bubble .markdown-content h2,
+        .message-bubble .markdown-content h3,
+        .message-bubble .markdown-content h4,
+        .message-bubble .markdown-content h5,
+        .message-bubble .markdown-content h6 {
+            margin: 12px 0 8px 0;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+        
+        .message-bubble .markdown-content h1 { font-size: 22px; }
+        .message-bubble .markdown-content h2 { font-size: 20px; }
+        .message-bubble .markdown-content h3 { font-size: 18px; }
+        .message-bubble .markdown-content h4 { font-size: 16px; }
+        
+        .message-bubble .markdown-content p {
+            margin: 8px 0;
+        }
+        
+        .message-bubble .markdown-content p:first-child {
+            margin-top: 0;
+        }
+        
+        .message-bubble .markdown-content p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .message-bubble .markdown-content ul,
+        .message-bubble .markdown-content ol {
+            margin: 8px 0;
+            padding-left: 24px;
+        }
+        
+        .message-bubble .markdown-content li {
+            margin: 4px 0;
+        }
+        
+        .message-bubble .markdown-content code {
+            background-color: rgba(0,0,0,0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+        }
+        
+        .message.user .message-bubble .markdown-content code {
+            background-color: rgba(255,255,255,0.2);
+        }
+        
+        .message-bubble .markdown-content pre {
+            background-color: rgba(0,0,0,0.1);
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+        
+        .message.user .message-bubble .markdown-content pre {
+            background-color: rgba(255,255,255,0.15);
+        }
+        
+        .message-bubble .markdown-content pre code {
+            background-color: transparent;
+            padding: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .message-bubble .markdown-content blockquote {
+            border-left: 4px solid #667eea;
+            padding-left: 12px;
+            margin: 12px 0;
+            color: inherit;
+            opacity: 0.85;
+        }
+        
+        .message-bubble .markdown-content hr {
+            border: none;
+            border-top: 1px solid rgba(0,0,0,0.2);
+            margin: 16px 0;
+        }
+        
+        .message.user .message-bubble .markdown-content hr {
+            border-top-color: rgba(255,255,255,0.3);
+        }
+        
+        .message-bubble .markdown-content a {
+            color: inherit;
+            text-decoration: underline;
+        }
+        
+        .message-bubble .markdown-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 12px 0;
+        }
+        
+        .message-bubble .markdown-content th,
+        .message-bubble .markdown-content td {
+            border: 1px solid rgba(0,0,0,0.2);
+            padding: 8px 12px;
+            text-align: left;
+        }
+        
+        .message.user .message-bubble .markdown-content th,
+        .message.user .message-bubble .markdown-content td {
+            border-color: rgba(255,255,255,0.3);
+        }
+        
+        .message-bubble .markdown-content th {
+            background-color: rgba(0,0,0,0.05);
+        }
+        
+        .message.user .message-bubble .markdown-content th {
+            background-color: rgba(255,255,255,0.1);
+        }
+        
+        .message-bubble .markdown-content img {
+            max-width: 100%;
+            border-radius: 8px;
+            margin: 8px 0;
         }
         
         .message-image {
@@ -473,9 +608,10 @@
         .message-actions {
             display: flex;
             justify-content: flex-end;
-            margin-top: 4px;
+            margin-top: 8px;
             opacity: 0;
             transition: opacity 0.2s;
+            gap: 4px;
         }
         
         .message:hover .message-actions {
@@ -487,7 +623,7 @@
             border: none;
             font-size: 12px;
             cursor: pointer;
-            padding: 2px 8px;
+            padding: 4px 10px;
             border-radius: 4px;
             transition: all 0.2s;
         }
@@ -509,6 +645,13 @@
             padding: 20px;
             font-size: 14px;
             color: #667eea;
+        }
+        
+        .export-hint {
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+            margin-top: 10px;
         }
     </style>
 </head>
@@ -568,8 +711,8 @@
                     </div>
                     
                     <div class="form-group">
-                        <label>消息内容</label>
-                        <textarea id="messageContent" placeholder="输入消息内容..."></textarea>
+                        <label>消息内容（支持Markdown格式）</label>
+                        <textarea id="messageContent" placeholder="输入消息内容，支持Markdown格式...&#10;&#10;示例：&#10;## 标题&#10;**加粗文字**&#10;- 列表项1&#10;- 列表项2&#10;&#10;```python&#10;print('Hello')&#10;```"></textarea>
                     </div>
                     
                     <div class="form-group">
@@ -583,15 +726,17 @@
                     <button class="btn btn-primary" onclick="addMessage()">添加消息</button>
                 </div>
                 
-                <button class="btn btn-success" onclick="exportToImage()">导出为图片</button>
-                <button class="btn btn-secondary" onclick="clearAll()">清空所有消息</button>
+                <button class="btn btn-success" onclick="exportToImage()">📷 导出为图片</button>
+                <div class="export-hint">导出的图片将包含所有消息的完整内容</div>
+                <button class="btn btn-secondary" onclick="clearAll()">🗑️ 清空所有消息</button>
             </div>
             
             <div class="preview-area">
                 <h2>预览</h2>
                 <div id="chat-container">
                     <div class="empty-state" id="emptyState">
-                        暂无消息，请在左侧添加对话
+                        暂无消息，请在左侧添加对话<br>
+                        <span style="font-size:12px;color:#999;">支持Markdown格式渲染</span>
                     </div>
                 </div>
             </div>
@@ -601,6 +746,13 @@
     <script>
         let messages = [];
         let currentMessageType = 'user';
+        
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            headerIds: false,
+            mangle: false
+        });
         
         function toggleTheme() {
             const body = document.body;
@@ -689,12 +841,27 @@
             clearMessageImage();
         }
         
+        function renderMarkdown(text) {
+            if (!text) return '';
+            try {
+                return marked.parse(text);
+            } catch (e) {
+                console.error('Markdown解析错误:', e);
+                return escapeHtml(text);
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
         function renderMessages() {
             const container = document.getElementById('chat-container');
-            const emptyState = document.getElementById('emptyState');
             
             if (messages.length === 0) {
-                container.innerHTML = '<div class="empty-state" id="emptyState">暂无消息，请在左侧添加对话</div>';
+                container.innerHTML = '<div class="empty-state" id="emptyState">暂无消息，请在左侧添加对话<br><span style="font-size:12px;color:#999;">支持Markdown格式渲染</span></div>';
                 return;
             }
             
@@ -702,7 +869,12 @@
             messages.forEach(msg => {
                 const messageClass = msg.type === 'user' ? 'message user' : 'message ai';
                 const imageHtml = msg.image ? `<img class="message-image" src="${msg.image}" alt="消息图片">` : '';
-                const contentHtml = msg.content ? `<div class="message-bubble">${escapeHtml(msg.content)}</div>` : '';
+                
+                let contentHtml = '';
+                if (msg.content) {
+                    const markdownHtml = renderMarkdown(msg.content);
+                    contentHtml = `<div class="message-bubble"><div class="markdown-content">${markdownHtml}</div></div>`;
+                }
                 
                 html += `
                     <div class="${messageClass}">
@@ -722,12 +894,6 @@
             });
             
             container.innerHTML = html;
-        }
-        
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
         }
         
         function moveUp(id) {
@@ -766,12 +932,23 @@
             }
             
             const chatContainer = document.getElementById('chat-container');
+            const previewArea = document.querySelector('.preview-area');
             
-            const originalMaxWidth = chatContainer.style.maxWidth;
+            const originalStyles = {
+                chatContainer: {
+                    width: chatContainer.style.width,
+                    maxWidth: chatContainer.style.maxWidth,
+                    minWidth: chatContainer.style.minWidth
+                },
+                previewArea: {
+                    overflow: previewArea.style.overflow
+                }
+            };
+            
+            previewArea.style.overflow = 'visible';
+            chatContainer.style.width = '700px';
             chatContainer.style.maxWidth = 'none';
-            chatContainer.style.width = 'fit-content';
-            chatContainer.style.minWidth = '500px';
-            chatContainer.style.maxWidth = '800px';
+            chatContainer.style.minWidth = '700px';
             
             try {
                 const canvas = await html2canvas(chatContainer, {
@@ -779,7 +956,14 @@
                     scale: 2,
                     useCORS: true,
                     logging: false,
-                    allowTaint: true
+                    allowTaint: true,
+                    foreignObjectRendering: false,
+                    ignoreElements: function(element) {
+                        return element.classList && (
+                            element.classList.contains('message-actions') ||
+                            element.classList.contains('empty-state')
+                        );
+                    }
                 });
                 
                 const link = document.createElement('a');
@@ -789,11 +973,12 @@
                 
             } catch (error) {
                 console.error('导出图片失败:', error);
-                alert('导出图片失败，请重试');
+                alert('导出图片失败: ' + error.message + '\n请尝试刷新页面后重试');
             } finally {
-                chatContainer.style.maxWidth = originalMaxWidth;
-                chatContainer.style.width = '';
-                chatContainer.style.minWidth = '';
+                chatContainer.style.width = originalStyles.chatContainer.width;
+                chatContainer.style.maxWidth = originalStyles.chatContainer.maxWidth;
+                chatContainer.style.minWidth = originalStyles.chatContainer.minWidth;
+                previewArea.style.overflow = originalStyles.previewArea.overflow;
             }
         }
         
